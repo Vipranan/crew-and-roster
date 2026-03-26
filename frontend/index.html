@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FTO Scheduling Engine — AI-Powered Flight Training Scheduler</title>
+  <meta name="description" content="AI-powered constraint-based scheduling for Flight Training Organisations. Optimally assign students, instructors, and aircraft." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated background particles -->
+  <div class="bg-particles" id="bgParticles"></div>
+
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-brand">
+      <div class="nav-logo">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <path d="M16 2L4 14L16 10L28 14L16 2Z" fill="url(#logoGrad1)" />
+          <path d="M16 10L4 14L16 30L28 14L16 10Z" fill="url(#logoGrad2)" opacity="0.8" />
+          <defs>
+            <linearGradient id="logoGrad1" x1="4" y1="2" x2="28" y2="14">
+              <stop stop-color="#60A5FA" />
+              <stop offset="1" stop-color="#A78BFA" />
+            </linearGradient>
+            <linearGradient id="logoGrad2" x1="4" y1="10" x2="28" y2="30">
+              <stop stop-color="#A78BFA" />
+              <stop offset="1" stop-color="#F472B6" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="nav-title">FTO Scheduler</span>
+    </div>
+    <div class="nav-links">
+      <a href="#dashboard" class="nav-link active" data-section="dashboard">Dashboard</a>
+      <a href="#schedule" class="nav-link" data-section="schedule">Schedule</a>
+      <a href="#resources" class="nav-link" data-section="resources">Resources</a>
+    </div>
+    <div class="nav-actions">
+      <div class="api-status" id="apiStatus">
+        <span class="status-dot offline"></span>
+        <span class="status-text">Checking API…</span>
+      </div>
+      <button class="btn btn-sm btn-outline" id="settingsBtn" title="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.32 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Settings</h3>
+        <button class="modal-close" id="closeSettings">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="apiUrl">API Base URL</label>
+          <input type="url" id="apiUrl" class="form-input" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000" />
+          <span class="form-hint">The FastAPI server address</span>
+        </div>
+        <button class="btn btn-primary" id="saveSettings" style="margin-top:1rem;width:100%">Save & Reconnect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- ================= DASHBOARD SECTION ================= -->
+    <section class="section active" id="section-dashboard">
+      <!-- Hero -->
+      <div class="hero">
+        <div class="hero-content">
+          <div class="hero-badge">AI-Powered Scheduling</div>
+          <h1 class="hero-title">Flight Training<br/><span class="gradient-text">Schedule Engine</span></h1>
+          <p class="hero-subtitle">Constraint-based optimisation using Google OR-Tools CP-SAT solver. Assign students, instructors, and aircraft across timeslots — instantly.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg pulse-glow" id="runDemoBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              Run Demo Schedule
+            </button>
+            <button class="btn btn-outline btn-lg" id="goToScheduleBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              Custom Schedule
+            </button>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-card glass-card">
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-icon students-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 00-3-3.87" />
+                    <path d="M16 3.13a4 4 0 010 7.75" />
+                  </svg>
+                </div>
+                <div class="stat-info">
+                  <span class="stat-value" id="statStudents">5</span>
+                  <span class="stat-label">Students</span>
+                </div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-icon instructors-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </div>
+                <div class="stat-info">
+                  <span class="stat-value" id="statInstructors">3</span>
+                  <span class="stat-label">Instructors</span>
+                </div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-icon aircraft-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 2L11 13" />
+                    <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+                  </svg>
+                </div>
+                <div class="stat-info">
+                  <span class="stat-value" id="statAircraft">2</span>
+                  <span class="stat-label">Aircraft</span>
+                </div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-icon timeslots-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </div>
+                <div class="stat-info">
+                  <span class="stat-value" id="statTimeslots">6</span>
+                  <span class="stat-label">Timeslots</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Features -->
+      <div class="features-section">
+        <div class="section-header">
+          <h2>How It Works</h2>
+          <p>The CP-SAT solver respects multiple hard and soft constraints to generate optimal schedules.</p>
+        </div>
+        <div class="features-grid">
+          <div class="feature-card glass-card" data-aos="fade-up">
+            <div class="feature-icon" style="--accent:#60A5FA">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <h3>Hard Constraints</h3>
+            <ul class="feature-list">
+              <li>Certification match (student ↔ instructor)</li>
+              <li>Availability overlap</li>
+              <li>Aircraft maintenance windows</li>
+              <li>One lesson per student per day</li>
+              <li>Weather restrictions for beginners</li>
+            </ul>
+          </div>
+          <div class="feature-card glass-card" data-aos="fade-up" data-aos-delay="100">
+            <div class="feature-icon" style="--accent:#A78BFA">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+            </div>
+            <h3>Soft Optimisation</h3>
+            <ul class="feature-list">
+              <li>Maximise total assignments</li>
+              <li>Prioritise low-hour students</li>
+              <li>Prefer suitable aircraft types</li>
+              <li>Minimise idle aircraft time</li>
+              <li>Balance instructor workload</li>
+            </ul>
+          </div>
+          <div class="feature-card glass-card" data-aos="fade-up" data-aos-delay="200">
+            <div class="feature-icon" style="--accent:#F472B6">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+              </svg>
+            </div>
+            <h3>API Endpoints</h3>
+            <ul class="feature-list">
+              <li><code>GET /health</code> — Health check</li>
+              <li><code>POST /generate-schedule</code> — Custom data</li>
+              <li><code>POST /generate-schedule/demo</code> — Demo data</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCHEDULE SECTION ================= -->
+    <section class="section" id="section-schedule">
+      <div class="section-header">
+        <h2>Generate Schedule</h2>
+        <p>Configure your resources and let the AI solver produce an optimal flight training schedule.</p>
+      </div>
+
+      <!-- Tab Controls -->
+      <div class="schedule-tabs">
+        <button class="tab-btn active" data-tab="demo">Demo Mode</button>
+        <button class="tab-btn" data-tab="custom">Custom Input</button>
+      </div>
+
+      <!-- Demo Tab -->
+      <div class="tab-content active" id="tab-demo">
+        <div class="demo-panel glass-card">
+          <div class="demo-info">
+            <h3>🛩️ Demo Schedule</h3>
+            <p>Run the built-in demo with 5 students, 3 instructors, 2 aircraft, and 6 timeslots. Includes weather data to test weather-restriction logic.</p>
+            <div class="demo-toggle">
+              <label class="toggle-label">
+                <input type="checkbox" id="includeWeather" checked />
+                <span class="toggle-slider"></span>
+                Include weather constraints
+              </label>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-lg" id="runDemoBtnSchedule">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            Generate Demo Schedule
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Tab -->
+      <div class="tab-content" id="tab-custom">
+        <div class="custom-panel glass-card">
+          <div class="json-editor-header">
+            <h3>📝 Request JSON</h3>
+            <div class="editor-actions">
+              <button class="btn btn-sm btn-outline" id="loadSampleBtn">Load Sample</button>
+              <button class="btn btn-sm btn-outline" id="prettifyBtn">Prettify</button>
+            </div>
+          </div>
+          <div class="json-editor-wrapper">
+            <textarea id="jsonEditor" class="json-editor" spellcheck="false" placeholder='Paste your ScheduleRequest JSON here...'></textarea>
+            <div class="json-error" id="jsonError"></div>
+          </div>
+          <button class="btn btn-primary btn-lg" id="runCustomBtn" style="margin-top:1rem;width:100%;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            Generate Custom Schedule
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading Indicator -->
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+          <div class="spinner-ring"></div>
+          <p class="loading-text">Solver is working…</p>
+          <p class="loading-subtext">Optimising assignments with CP-SAT</p>
+        </div>
+      </div>
+
+      <!-- Results Section -->
+      <div class="results-section" id="resultsSection" style="display:none">
+        <div class="section-header">
+          <h2>Schedule Results</h2>
+        </div>
+
+        <!-- Result Stats -->
+        <div class="result-stats">
+          <div class="result-stat glass-card">
+            <span class="result-stat-value" id="resultTotal">0</span>
+            <span class="result-stat-label">Total Assignments</span>
+          </div>
+          <div class="result-stat glass-card">
+            <span class="result-stat-value" id="resultStatus">—</span>
+            <span class="result-stat-label">Solver Status</span>
+          </div>
+          <div class="result-stat glass-card">
+            <span class="result-stat-value" id="resultSlots">—</span>
+            <span class="result-stat-label">Timeslots Used</span>
+          </div>
+        </div>
+
+        <!-- View Toggle -->
+        <div class="view-toggle">
+          <button class="view-btn active" data-view="timeline" id="viewTimeline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            Timeline
+          </button>
+          <button class="view-btn" data-view="table" id="viewTable">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <line x1="3" y1="9" x2="21" y2="9" />
+              <line x1="3" y1="15" x2="21" y2="15" />
+              <line x1="9" y1="3" x2="9" y2="21" />
+              <line x1="15" y1="3" x2="15" y2="21" />
+            </svg>
+            Table
+          </button>
+          <button class="view-btn" data-view="json" id="viewJson">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+            JSON
+          </button>
+        </div>
+
+        <!-- Timeline View -->
+        <div class="result-view active" id="result-timeline">
+          <div class="timeline-container" id="timelineContainer"></div>
+        </div>
+
+        <!-- Table View -->
+        <div class="result-view" id="result-table">
+          <div class="table-wrapper glass-card">
+            <table class="data-table" id="resultTable">
+              <thead>
+                <tr>
+                  <th>Timeslot</th>
+                  <th>Student</th>
+                  <th>Instructor</th>
+                  <th>Aircraft</th>
+                </tr>
+              </thead>
+              <tbody id="resultTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- JSON View -->
+        <div class="result-view" id="result-json">
+          <div class="json-output glass-card">
+            <pre id="resultJson"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RESOURCES SECTION ================= -->
+    <section class="section" id="section-resources">
+      <div class="section-header">
+        <h2>Resources Overview</h2>
+        <p>View demo data — students, instructors, aircraft, and weather — preloaded in the test dataset.</p>
+      </div>
+
+      <div class="resources-grid">
+        <!-- Students Card -->
+        <div class="resource-card glass-card">
+          <div class="resource-header">
+            <div class="resource-icon students-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+              </svg>
+            </div>
+            <h3>Students</h3>
+          </div>
+          <div class="resource-table-wrapper">
+            <table class="resource-table">
+              <thead>
+                <tr><th>Name</th><th>Stage</th><th>Hours</th><th>Next Lesson</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Alice Nguyen</td><td><span class="badge badge-ppl">PPL</span></td><td>12h</td><td>Stalls & slow flight</td></tr>
+                <tr><td>Bob Kapoor</td><td><span class="badge badge-ppl">PPL</span></td><td>35h</td><td>Solo cross-country prep</td></tr>
+                <tr><td>Clara Osei</td><td><span class="badge badge-cpl">CPL</span></td><td>120h</td><td>Asymmetric flight</td></tr>
+                <tr><td>David Chen</td><td><span class="badge badge-ir">IR</span></td><td>180h</td><td>ILS approach</td></tr>
+                <tr><td>Eva Rossi</td><td><span class="badge badge-cpl">CPL</span></td><td>95h</td><td>Navigation exercise</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Instructors Card -->
+        <div class="resource-card glass-card">
+          <div class="resource-header">
+            <div class="resource-icon instructors-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" />
+              </svg>
+            </div>
+            <h3>Instructors</h3>
+          </div>
+          <div class="resource-table-wrapper">
+            <table class="resource-table">
+              <thead>
+                <tr><th>Name</th><th>Certifications</th><th>Max Hours</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Capt. James Wright</td><td><span class="badge badge-ppl">PPL</span> <span class="badge badge-cpl">CPL</span> <span class="badge badge-ir">IR</span></td><td>6h</td></tr>
+                <tr><td>FO Sarah Blake</td><td><span class="badge badge-ppl">PPL</span> <span class="badge badge-cpl">CPL</span></td><td>5h</td></tr>
+                <tr><td>Capt. Amir Patel</td><td><span class="badge badge-cpl">CPL</span> <span class="badge badge-ir">IR</span></td><td>4h</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Aircraft Card -->
+        <div class="resource-card glass-card">
+          <div class="resource-header">
+            <div class="resource-icon aircraft-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 2L11 13" /><path d="M22 2L15 22L11 13L2 9L22 2Z" />
+              </svg>
+            </div>
+            <h3>Aircraft</h3>
+          </div>
+          <div class="resource-table-wrapper">
+            <table class="resource-table">
+              <thead>
+                <tr><th>ID</th><th>Type</th><th>Maintenance</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>AC-001</td><td><span class="badge badge-aircraft">C172</span></td><td>10:00–11:00</td></tr>
+                <tr><td>AC-002</td><td><span class="badge badge-aircraft">DA40</span></td><td>None</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Weather Card -->
+        <div class="resource-card glass-card">
+          <div class="resource-header">
+            <div class="resource-icon timeslots-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z" />
+              </svg>
+            </div>
+            <h3>Weather</h3>
+          </div>
+          <div class="resource-table-wrapper">
+            <table class="resource-table">
+              <thead>
+                <tr><th>Timeslot</th><th>Condition</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>07:00–08:00</td><td><span class="badge badge-vfr">VFR ☀️</span></td></tr>
+                <tr><td>08:00–09:00</td><td><span class="badge badge-vfr">VFR ☀️</span></td></tr>
+                <tr><td>09:00–10:00</td><td><span class="badge badge-ifr">IFR 🌧️</span></td></tr>
+                <tr><td>10:00–11:00</td><td><span class="badge badge-mvfr">MVFR 🌥️</span></td></tr>
+                <tr><td>11:00–12:00</td><td><span class="badge badge-vfr">VFR ☀️</span></td></tr>
+                <tr><td>13:00–14:00</td><td><span class="badge badge-vfr">VFR ☀️</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-content">
+      <p>FTO Scheduling Engine &mdash; Built with FastAPI &amp; OR-Tools CP-SAT</p>
+      <p class="footer-sub">AIRMAN Maverick &bull; AI-Powered Flight Training</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
